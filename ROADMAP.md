@@ -12,7 +12,7 @@ interfaces that the simulator can replace.
 
 - [x] Georeference the risk-map mosaic: world file + JSON metadata export, and unit tests for `mapping.py`
 - [x] Unit tests for `detection.py` (ColorDetector boxes/area filters/confidence, YOLO adapter with a stub model, drawing)
-- [ ] Unit tests for `autopilot.py` (SimAutopilot kinematics/noise, MAVLink lap counting with a fake connection)
+- [x] Unit tests for `autopilot.py` (SimAutopilot kinematics/noise, MAVLink lap counting with a fake connection)
 - [ ] Mission event log as JSONL + a `scripts/replay_log.py` that re-plots a flight from logs
 - [ ] Coverage report for the lawnmower search: fraction of the search area seen vs. time
 - [ ] Lawnmower planner: choose lane spacing from camera footprint, altitude and desired overlap
@@ -29,6 +29,9 @@ interfaces that the simulator can replace.
 
 ## Changelog
 
+- 2026-11-26 — Tests for `autopilot.py`: SimAutopilot (speed/accel limits, lap and search-pass counting, guided hold,
+  tilt direction, attitude bias, seeded noise scale, servo log, listeners) and MavlinkAutopilot against a fake
+  `pymavlink` link (telemetry assembly, yaw wrap, lap counting, GUIDED target message, AUTO resume, DO_SET_SERVO).
 - 2026-11-14 — Tests for `detection.py`: ColorDetector (boxes, area filters, speckle removal, fill-ratio confidence),
   YoloDetector against a stubbed `ultralytics` (class remap, unmapped/tiny drops, parameters, missing-dependency error),
   `draw_detections`.
