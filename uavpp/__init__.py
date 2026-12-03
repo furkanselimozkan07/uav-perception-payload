@@ -10,6 +10,7 @@ tracking   Kalman fusion of repeated geolocations into confirmed targets
 ballistics payload free-fall with drag + wind, release-point planning
 autopilot  ArduPilot MAVLink link and a kinematic simulator
 mission    Search-Detect-Deliver state machine (SUAS 2026 rules)
+flightlog   JSONL flight log (telemetry + mission events) and reader for replay
 mapping    georeferenced mosaic for the Risk Mapping task
 sim        synthetic search area and exact camera renderer
 """

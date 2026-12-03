@@ -13,7 +13,7 @@ interfaces that the simulator can replace.
 - [x] Georeference the risk-map mosaic: world file + JSON metadata export, and unit tests for `mapping.py`
 - [x] Unit tests for `detection.py` (ColorDetector boxes/area filters/confidence, YOLO adapter with a stub model, drawing)
 - [x] Unit tests for `autopilot.py` (SimAutopilot kinematics/noise, MAVLink lap counting with a fake connection)
-- [ ] Mission event log as JSONL + a `scripts/replay_log.py` that re-plots a flight from logs
+- [x] Mission event log as JSONL + a `scripts/replay_log.py` that re-plots a flight from logs
 - [ ] Coverage report for the lawnmower search: fraction of the search area seen vs. time
 - [ ] Lawnmower planner: choose lane spacing from camera footprint, altitude and desired overlap
 - [ ] Terrain-aware geolocation (DEM lookup hook instead of flat ground) with tests
@@ -29,6 +29,9 @@ interfaces that the simulator can replace.
 
 ## Changelog
 
+- 2026-12-03 — Flight log: `uavpp.flightlog` (`FlightLogger` JSONL writer for telemetry, mission events and geolocated fixes;
+  crash-tolerant `read_log`), `SearchDetectDeliver.on_event` hook, `run_sim.py --log`, and `scripts/replay_log.py`
+  (summary, event timeline, top-view/altitude/speed plot). 8 new tests.
 - 2026-11-26 — Tests for `autopilot.py`: SimAutopilot (speed/accel limits, lap and search-pass counting, guided hold,
   tilt direction, attitude bias, seeded noise scale, servo log, listeners) and MavlinkAutopilot against a fake
   `pymavlink` link (telemetry assembly, yaw wrap, lap counting, GUIDED target message, AUTO resume, DO_SET_SERVO).

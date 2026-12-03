@@ -23,7 +23,7 @@ import copy
 import enum
 import logging
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import Callable, Optional
 
 import numpy as np
 
@@ -87,11 +87,15 @@ class SearchDetectDeliver:
     state: State = State.LAP
     t0: Optional[float] = None
     events: list[MissionEvent] = field(default_factory=list)
+    on_event: Optional[Callable[[MissionEvent], None]] = None  # e.g. FlightLogger.log_event
     _active: Optional[PayloadBay] = None
     _active_target: Optional[TargetEstimate] = None
 
     def _emit(self, t: float, msg: str) -> None:
-        self.events.append(MissionEvent(t, self.state.value, msg))
+        ev = MissionEvent(t, self.state.value, msg)
+        self.events.append(ev)
+        if self.on_event is not None:
+            self.on_event(ev)
         log.info("[%7.1fs] %-8s %s", t, self.state.value, msg)
 
     def _goto_state(self, t: float, s: State, msg: str) -> None:

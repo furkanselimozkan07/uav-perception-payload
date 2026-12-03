@@ -28,6 +28,7 @@ sys.path.insert(0, str(ROOT))
 from uavpp.autopilot import SimAutopilot  # noqa: E402
 from uavpp.ballistics import Payload, simulate_fall  # noqa: E402
 from uavpp.detection import ColorDetector, draw_detections  # noqa: E402
+from uavpp.flightlog import FlightLogger  # noqa: E402
 from uavpp.geo import CameraModel, geolocate_with_covariance, ne_offset  # noqa: E402
 from uavpp.mapping import GeoMosaic, MosaicGrid  # noqa: E402
 from uavpp.mission import MissionConfig, PayloadBay, SearchDetectDeliver, State  # noqa: E402
@@ -81,7 +82,8 @@ def plot_overview(path, traj, lap, truth, tracker, origin, bays, impacts) -> Non
     fig.tight_layout(); fig.savefig(path); plt.close(fig)
 
 
-def run_episode(cfg: dict, seed: int, save_dir: pathlib.Path | None = None, verbose: bool = False) -> dict:
+def run_episode(cfg: dict, seed: int, save_dir: pathlib.Path | None = None, verbose: bool = False,
+                log_path: str | pathlib.Path | None = None) -> dict:
     rng = np.random.default_rng(seed)
     origin = GeoPoint(39.8100, 30.5300, 0.0)  # arbitrary reference point
     search = MosaicGrid(origin, north_min=0.0, north_max=110.0, east_min=0.0, east_max=150.0, res_m=0.05)
@@ -112,6 +114,10 @@ def run_episode(cfg: dict, seed: int, save_dir: pathlib.Path | None = None, verb
                          mission_time_s=cfg["mission"]["mission_time_s"],
                          time_margin_s=cfg["mission"]["time_margin_s"], wind_ne=wind_est)
     mission = SearchDetectDeliver(ap, tracker, bays, mcfg)
+    flog = FlightLogger(log_path, origin, min_tel_period_s=0.5, seed=seed, source="run_sim") if log_path else None
+    if flog is not None:
+        mission.on_event = flog.log_event
+        ap.add_listener(flog.log_telemetry)
     mgrid = MosaicGrid(origin, -5.0, 115.0, -5.0, 155.0, res_m=0.10)
     mosaic = GeoMosaic(cam, mgrid, min_spacing_m=7.0)
     mosaic_raw = GeoMosaic(cam, mgrid, min_spacing_m=7.0, refine=False) if save_dir is not None else None
@@ -150,6 +156,8 @@ def run_episode(cfg: dict, seed: int, save_dir: pathlib.Path | None = None, verb
                     continue
                 p, cov = res
                 tracker.update(GeoFix(d.cls, d.conf, p, cov, t_cap))
+                if flog is not None:
+                    flog.log_fix(GeoFix(d.cls, d.conf, p, cov, t_cap))
                 if d.cls in truth:
                     n, e = ne_offset(origin, p)
                     fix_err[d.cls].append(float(np.hypot(n - truth[d.cls].north, e - truth[d.cls].east)))
@@ -171,6 +179,9 @@ def run_episode(cfg: dict, seed: int, save_dir: pathlib.Path | None = None, verb
                 fall = simulate_fall(bay.payload, alt, (float(ap.v[0]), float(ap.v[1]), 0.0), wind_true)
                 impacts[bay.payload.name] = {"north": p_true[0] + fall.d_north, "east": p_true[1] + fall.d_east,
                                              "t_fall": fall.t_fall, "v": fall.impact_speed}
+
+    if flog is not None:
+        flog.close()
 
     # ---- score deliveries (impacts were computed from the TRUE state at the moment of release)
     deliveries = []
@@ -234,11 +245,13 @@ def main() -> None:
     ap.add_argument("--runs", type=int, default=1)
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--out", default=str(ROOT / "docs"))
+    ap.add_argument("--log", default=None, help="write the first run's flight log (JSONL) here; replay with scripts/replay_log.py")
     args = ap.parse_args()
     cfg = yaml.safe_load(open(args.config))
     results = []
     for i in range(args.runs):
-        r = run_episode(cfg, args.seed + i, save_dir=pathlib.Path(args.out) if i == 0 else None)
+        r = run_episode(cfg, args.seed + i, save_dir=pathlib.Path(args.out) if i == 0 else None,
+                        log_path=args.log if i == 0 else None)
         results.append(r)
         print(json.dumps({k: v for k, v in r.items() if k not in ("events",)}, default=float), flush=True)
     if args.runs == 1:
